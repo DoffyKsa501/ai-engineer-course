@@ -1562,7 +1562,7 @@ async function drawCert(withImgs) {
     const box = document.createElement('div'); box.id = 'selftest';
     Object.assign(box.style, { position: 'fixed', inset: '20px', zIndex: 99999, background: '#fff', color: '#111', overflow: 'auto', padding: '18px', font: '14px/1.5 monospace', direction: 'ltr', border: '3px solid #2234E0' });
     document.body.appendChild(box); const line = (t) => { const d = document.createElement('div'); d.textContent = t; box.appendChild(d); return d; };
-    line('SELFTEST ' + navigator.userAgent); let ok = 0, n = 0;
+    line('SELFTEST ' + navigator.userAgent); let ok = 0, n = 0; const bad = [];
     for (const e of (typeof D !== "undefined" && D.episodes) || []) {
       if (!e.hasVideo) continue; n++; const t0 = performance.now(); const d = line(`EP${String(e.id).padStart(2, '0')} ${e.video} ...`);
       try {
@@ -1573,8 +1573,11 @@ async function drawCert(withImgs) {
         const good = r.status === 200 && b.size === e.videoBytes && dur > 0 && Math.abs(dur - e.dur) < 3; if (good) ok++;
         d.textContent = `EP${String(e.id).padStart(2, '0')} ${good ? 'OK ' : 'BAD'} http ${r.status} type ${r.headers.get('content-type')} bytes ${b.size}/${e.videoBytes} dur ${dur.toFixed ? dur.toFixed(1) : dur}/${e.dur} ${Math.round(performance.now() - t0)} ms`;
       } catch (err) { d.textContent = `EP${String(e.id).padStart(2, '0')} BAD ${err}`; }
+      if (!/ OK /.test(d.textContent)) bad.push(e.id);
+      document.title = `SELFTEST ${n} done, ${ok} ok`;   // the claude.ai shell shows the frame's title outside it, so the result can be read there
     }
     line(`RESULT ${ok}/${n} OK`).style.fontWeight = '700';
+    document.title = `RESULT ${ok}/${n} OK` + (bad.length ? ` BAD ${bad.join(',')}` : '');
   };
   window.addEventListener('hashchange', run); window.addEventListener('load', () => setTimeout(run, 800)); setTimeout(run, 2500);
 })();
